@@ -17,7 +17,7 @@
 
 <div class="shop-basket">
 
-<form method="post" action={"/shop/basket/"|ezurl}>
+<form method="post" action={concat('/shop/',cond(is_set($basket_view_name),$basket_view_name,'basket'),'/')|ezurl}>
 
 <div class="attribute-header">
     <h1 class="long">{"Basket"|i18n("design/ezwebin/shop/basket")}</h1>
