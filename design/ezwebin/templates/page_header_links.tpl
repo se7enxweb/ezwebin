@@ -15,7 +15,7 @@
             {/if}
         {/if}
         {if $basket_is_empty|not()}
-        <li id="shoppingbasket"><a href={"/shop/basket/"|ezurl}>{$pagedesign.data_map.shopping_basket_label.data_text|wash}</a></li>
+        <li id="shoppingbasket"><a href={concat( '/shop/', cond( ezini_hasvariable( 'BasketSettings', 'BasketViewName', 'shop.ini' ), ezini( 'BasketSettings', 'BasketViewName', 'shop.ini' ), 'basket' ), '/' )|ezurl}>{$pagedesign.data_map.shopping_basket_label.data_text|wash}</a></li>
        {/if}
     {if $current_user.is_logged_in}
         {if $pagedesign.data_map.my_profile_label.has_content}
