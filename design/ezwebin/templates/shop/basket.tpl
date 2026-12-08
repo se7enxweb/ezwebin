@@ -27,7 +27,7 @@
     <h2>{"The following items were removed from your basket because the products were changed."|i18n("design/ezwebin/shop/basket",,)}</h2>
     <ul>
     {section name=RemovedItem loop=$removed_items}
-        <li> <a href={concat("/content/view/full/",$RemovedItem:item.contentobject.main_node_id,"/")|ezurl}>{$RemovedItem:item.contentobject.name|wash}</a></li>
+        <li> {if $RemovedItem:item.contentobject.main_node}<a href={$RemovedItem:item.contentobject.main_node.url_alias|ezurl}>{$RemovedItem:item.contentobject.name|wash}</a>{else}{$RemovedItem:item.contentobject.name|wash}{/if}</li>
     {/section}
     </ul>
 </div>
@@ -96,7 +96,7 @@
 <tr class="bglight">
     <td colspan="7"><input type="hidden" name="ProductItemIDList[]" value="{$Basket:ProductItem:item.id}">
     {*{$Basket:ProductItem:item.id}-*}
-    <a href={concat("/content/view/full/",$Basket:ProductItem:item.node_id,"/")|ezurl}>{$Basket:ProductItem:item.object_name}</a></td>
+    {if $Basket:ProductItem:item.item_object.contentobject.main_node}<a href={$Basket:ProductItem:item.item_object.contentobject.main_node.url_alias|ezurl}>{$Basket:ProductItem:item.object_name}</a>{else}{$Basket:ProductItem:item.object_name}{/if}</td>
 </tr>
 <tr class="bgdark">
     <td>
