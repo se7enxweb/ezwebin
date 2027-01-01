@@ -84,6 +84,12 @@ class eZKeywordList
                 // eZContentObjectTreeNode::classIDByIdentifier() might need to be used for eZ Publish < 4.1
                 $classIDs = eZContentClass::classIDByIdentifier( $namedParameters['class_identifier'] );
 
+                // On MongoDB only the rows this statement needs are read, so that it also works on a large site;
+                // the other databases and older kernels do not use this
+                $dbParams = array();
+                if ( method_exists( 'eZKeyword', 'neededRows' ) )
+                    $dbParams['rows'] = eZKeyword::neededRows( null, empty( $classIDs ) ? array() : (array)$classIDs );
+
                 $operatorValue = $db->arrayQuery(
                     "SELECT DISTINCT ezkeyword.keyword
                      FROM ezkeyword
@@ -101,7 +107,11 @@ class eZKeywordList
                          ( $namedParameters['depth'] > 0 ? ("AND ezcontentobject_tree.depth=" . (int)$namedParameters['depth']) : '' ) . "
                          " . eZContentObjectTreeNode::createShowInvisibleSQLString( true, false ) . "
                          $sqlPermissionChecking[where]
-                     ORDER BY ezkeyword.keyword ASC" );
+                     ORDER BY ezkeyword.keyword ASC", $dbParams );
+
+                // false: could not be read, the database said why
+                if ( !is_array( $operatorValue ) )
+                    $operatorValue = array();
             } break;
         }
     }

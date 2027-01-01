@@ -125,6 +125,11 @@ class eZTagCloud
                 $languageFilter = 'AND ' . eZContentLanguage::languagesSQLFilter( 'ezcontentobject' );
                 $languageFilter .= 'AND ' . eZContentLanguage::languagesSQLFilter( 'ezcontentobject_attribute', 'language_id' );
 
+                // On MongoDB only the rows this statement needs are read, so that it also works on a large site;
+                // the other databases and older kernels do not use this
+                if ( method_exists( 'eZKeyword', 'neededRows' ) )
+                    $dbParams['rows'] = eZKeyword::neededRows();
+
                 $rs = $db->arrayQuery( "SELECT ezkeyword.keyword, count(ezkeyword.keyword) AS keyword_count
                                         FROM ezkeyword_attribute_link
                                         LEFT JOIN ezcontentobject_attribute
@@ -149,7 +154,8 @@ class eZTagCloud
                                         GROUP BY ezkeyword.id, ezkeyword.keyword
                                         $orderBySql", $dbParams );
 
-                foreach( $rs as $row )
+                // false: could not be read, the database said why
+                foreach( is_array( $rs ) ? $rs : array() as $row )
                 {
                     $tags[$row['keyword']] = $row['keyword_count'];
                 }
