@@ -1,0 +1,63 @@
+name: Database tests
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgresql:
+    name: PostgreSQL 16, PHP 8.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgresql:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      # The tests use the kernel and its test tools
+      - uses: actions/checkout@v4
+        with:
+          repository: se7enxweb/exponential
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, gd, pgsql, mysqli, sqlite3, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install the kernel's packages
+        # setup-php switches Composer's security check off
+        env: {COMPOSER_NO_AUDIT: '0'}
+        run: |
+          jq '.["require-dev"]["phpunit/phpunit"] = "^11.5"' composer.json > composer.ci.json
+          COMPOSER=composer.ci.json composer update --prefer-dist --no-progress --no-interaction
+      # In place of the published version that Composer installed
+      - run: mv extension/ezwebin "$RUNNER_TEMP/published"
+      - uses: actions/checkout@v4
+        with:
+          path: extension/ezwebin
+      - run: php bin/php/ezpgenerateautoloads.php -s -e
+      - name: Prepare the database
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -c 'CREATE DATABASE testdb'
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d testdb -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto'
+      - name: Run the tests
+        run: |
+          php tests/runtests.php --dsn postgresql://postgres@127.0.0.1/testdb --db-per-test \
+            --testdox --fail-on-skipped extension/ezwebin/tests/ezWebinUnknownContentTypeTest.php
+      # The kernel's own log leaves the values out
+      - name: No text in place of a number in the log of PostgreSQL
+        if: ${{ !cancelled() }}
+        run: |
+          docker logs "${{ job.services.postgresql.id }}" > "$RUNNER_TEMP/postgresql.log" 2>&1
+          ! grep -A 3 'invalid input syntax for type integer' "$RUNNER_TEMP/postgresql.log"

@@ -106,7 +106,8 @@ class eZTagCloud
                 if( $classIdentifier )
                 {
                     $classID = eZContentObjectTreeNode::classIDByIdentifier( $classIdentifier );
-                    $classIdentifierSQL = "AND ezcontentobject.contentclass_id = '" . $classID . "'";
+                    // An unknown content type finds nothing: 0 is the id of none, and PostgreSQL refuses an empty text as a number
+                    $classIdentifierSQL = "AND ezcontentobject.contentclass_id = '" . ( $classID === false ? 0 : $classID ) . "'";
                 }
 
                 if( $parentNodeID )
