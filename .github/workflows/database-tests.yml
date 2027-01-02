@@ -36,6 +36,8 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Install the kernel's packages
+        # setup-php switches Composer's security check off
+        env: {COMPOSER_NO_AUDIT: '0'}
         run: |
           jq '.["require-dev"]["phpunit/phpunit"] = "^11.5"' composer.json > composer.ci.json
           COMPOSER=composer.ci.json composer update --prefer-dist --no-progress --no-interaction
