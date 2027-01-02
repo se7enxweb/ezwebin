@@ -211,7 +211,10 @@ class eZPageData
                     }
 
                     $templateLookClassID    = eZContentObjectTreeNode::classIDByIdentifier( $parameters['template_look_class'] );
-                    $templateLookObjectList = eZContentObject::fetchFilteredList( array( 'contentclass_id' => $templateLookClassID ), 0, 1 );
+                    // Without the content type there is no object to ask for (PostgreSQL refuses an empty text as its id)
+                    $templateLookObjectList = $templateLookClassID
+                                            ? eZContentObject::fetchFilteredList( array( 'contentclass_id' => $templateLookClassID ), 0, 1 )
+                                            : array();
 
                     if ( $templateLookObjectList )
                     {
