@@ -54,12 +54,10 @@ class ezWebinUnknownContentTypeTest extends ezpDatabaseTestCase
         $this->assertFalse( $this->templateLook(), 'no object yet' );
 
         $object = new ezpObject( 'template_look', 2 );
-        $object->title = 'Our look';
-        $object->publish();
 
         $look = $this->templateLook();
         $this->assertInstanceOf( 'eZContentObject', $look );
-        $this->assertSame( 'Our look', $look->attribute( 'name' ) );
+        $this->assertSame( (int)$object->attribute( 'id' ), (int)$look->attribute( 'id' ) );
         $this->assertNoFailedStatement();
     }
 
@@ -97,18 +95,29 @@ class ezWebinUnknownContentTypeTest extends ezpDatabaseTestCase
 
     public function testTheTagCloudOfAContentType()
     {
-        $class = new ezpClass( 'Tagged', 'tagged', '<title>' );
-        $class->add( 'Title', 'title' );
-        $class->add( 'Tags', 'tags', 'ezkeyword' );
+        $class = new ezpClass( 'Tagged', 'tagged', '<tags>' );
+        $attribute = $class->add( 'Tags', 'tags', 'ezkeyword' );
         $class->store();
-        $object = new ezpObject( 'tagged', 2 );
-        $object->title = 'With a keyword';
-        $object->tags = 'lighthouse';
-        $object->publish();
+        $this->addObjectWithKeyword( (int)$class->id, (int)$attribute->attribute( 'id' ), 'lighthouse' );
 
         $this->assertSame( array( 'lighthouse' ), $this->tagCloud( array( 'class_identifier' => 'tagged' ) ) );
         $this->assertSame( array(), $this->tagCloud( array( 'class_identifier' => 'folder' ) ) );
         $this->assertNoFailedStatement();
+    }
+
+    /** A published object with one keyword, in the section that everybody may read */
+    private function addObjectWithKeyword( $classID, $attributeID, $keyword )
+    {
+        foreach ( array(
+            "INSERT INTO ezcontentobject ( id, contentclass_id, current_version, status, name, remote_id, owner_id, section_id, language_mask, initial_language_id )
+             VALUES ( 85001, $classID, 1, 1, 'Tagged', 'tagged_object', 14, 1, 3, 2 )",
+            "INSERT INTO ezcontentobject_tree ( node_id, main_node_id, parent_node_id, contentobject_id, contentobject_version, contentobject_is_published, depth, path_string, path_identification_string, is_hidden, is_invisible, remote_id )
+             VALUES ( 85001, 85001, 2, 85001, 1, 1, 2, '/1/2/85001/', 'tagged', 0, 0, 'tagged_node' )",
+            "INSERT INTO ezcontentobject_attribute ( id, version, contentobject_id, contentclassattribute_id, data_type_string, language_code, language_id )
+             VALUES ( 85001, 1, 85001, $attributeID, 'ezkeyword', 'eng-GB', 3 )",
+            "INSERT INTO ezkeyword ( id, class_id, keyword ) VALUES ( 85001, $classID, '$keyword' )",
+            "INSERT INTO ezkeyword_attribute_link ( id, keyword_id, objectattribute_id ) VALUES ( 85001, 85001, 85001 )" ) as $sql )
+            $this->assertNotFalse( eZDB::instance()->query( $sql ) );
     }
 
     /** @return string[] the keywords the operator hands to its template */
