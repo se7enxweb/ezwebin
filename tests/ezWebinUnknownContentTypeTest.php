@@ -23,18 +23,21 @@ class ezWebinUnknownContentTypeTest extends ezpDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A failed statement is an exception that the test shows; in a transaction the kernel would end the run
+        eZDB::instance()->setErrorHandling( eZDB::ERROR_HANDLING_EXCEPTIONS );
         expDegradedRender::reset();
     }
 
     public function testThePageDataWithoutTheContentType()
     {
-        $this->assertFalse( eZContentClass::classIDByIdentifier( 'template_look' ) );
+        $this->removeTheContentType();
         $this->assertFalse( $this->templateLook() );
         $this->assertNoFailedStatement();
     }
 
     public function testThePageDataInsideATransaction()
     {
+        $this->removeTheContentType();
         $db = eZDB::instance();
         $db->begin();
         $this->assertFalse( $this->templateLook() );
@@ -44,6 +47,7 @@ class ezWebinUnknownContentTypeTest extends ezpDatabaseTestCase
 
     public function testThePageDataWithTheContentType()
     {
+        $this->removeTheContentType();
         $class = new ezpClass( 'Look', 'template_look', '<title>' );
         $class->add( 'Title', 'title' );
         $class->store();
@@ -57,6 +61,16 @@ class ezWebinUnknownContentTypeTest extends ezpDatabaseTestCase
         $this->assertInstanceOf( 'eZContentObject', $look );
         $this->assertSame( 'Our look', $look->attribute( 'name' ) );
         $this->assertNoFailedStatement();
+    }
+
+    /** The clean data of the kernel has the content type template_look: here it gets another identifier */
+    private function removeTheContentType()
+    {
+        $class = eZContentClass::fetchByIdentifier( 'template_look' );
+        $this->assertInstanceOf( 'eZContentClass', $class );
+        $class->setAttribute( 'identifier', 'another_look' );
+        $class->store();
+        $this->assertFalse( eZContentClass::classIDByIdentifier( 'template_look' ) );
     }
 
     /** @return eZContentObject|false what the operator gives the page layout as template_look */
